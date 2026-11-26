@@ -1,4 +1,4 @@
-import { useEffect, useState } from "react";
+import { useState } from "react";
 import {
   ActivityIndicator,
   Keyboard,
@@ -9,14 +9,14 @@ import {
   View,
 } from "react-native";
 
-import { COLORS, CurrencyStyle } from "../styles/currencyStyles";
+import { COLORS, CurrencyStyle } from "../styles";
 
 interface RateItem {
   target: string;
   rate: number;
 }
 
-export function dumpPage() {
+export function DumpPage() {
   const [amount, setAmount] = useState("1");
   const [sourceCurrency, setSourceCurrency] = useState("USD");
   const [targetInput, setTargetInput] = useState("");
@@ -150,11 +150,6 @@ export function dumpPage() {
         })
     );
   };
-
-  // Mengambil kurs saat halaman pertama kali dibuka
-  useEffect(() => {
-    fetchRates();
-  }, []);
 
   const numericAmount = Number(amount) || 0;
 

@@ -1,5 +1,5 @@
 import LoginPage from "./signin";
 
-export default function () {
+export default function AuthIndex() {
     return <LoginPage/>
 }

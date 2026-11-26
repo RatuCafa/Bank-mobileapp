@@ -1,4 +1,4 @@
-import { dumpPage as DumpPage } from "../../../pages";
+import { DumpPage } from "../../../pages";
 
 export default function DumpScreen() {
     return <DumpPage/>
