@@ -1,0 +1,143 @@
+import { StyleSheet } from 'react-native';
+
+export const pengeluaranStyles = StyleSheet.create({
+  safeArea: {
+    flex: 1,
+    backgroundColor: '#fffff',
+  },
+  container: {
+    flexGrow: 1,
+    padding: 20,
+    justifyContent: 'center',
+  },
+  summaryCard: {
+    backgroundColor: '#9A7B62',
+    borderRadius: 16,
+    padding: 18,
+    marginBottom: 16,
+    borderWidth: 1,
+    borderColor: '#262d3d',
+    borderLeftWidth: 4,
+    borderLeftColor: '#2C2C2C',
+  },
+  summaryLabel: {
+    fontSize: 12,
+    fontWeight: '700',
+    color: 'black',
+    textTransform: 'uppercase',
+    letterSpacing: 1,
+    marginBottom: 6,
+  },
+  summaryAmount: {
+    fontSize: 28,
+    fontWeight: '800',
+    color: '#ffff',
+    marginBottom: 4,
+  },
+  summarySubtext: {
+    fontSize: 12,
+    color: '#ffff',
+  },
+  card: {
+    backgroundColor: '#9A7B62',
+    borderRadius: 16,
+    padding: 20,
+    borderWidth: 1,
+    borderColor: '#262d3d',
+  },
+  inputGroup: {
+    marginBottom: 16,
+  },
+  label: {
+    fontSize: 13,
+    fontWeight: '600',
+    color: '#cbd5e1',
+    marginBottom: 8,
+  },
+  input: {
+    backgroundColor: '#AC7F5E',
+    borderWidth: 1,
+    borderColor: '#ffff',
+    borderRadius: 10,
+    paddingHorizontal: 14,
+    paddingVertical: 12,
+    color: '#ffff',
+    fontSize: 15,
+  },
+  currencyWrapper: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    backgroundColor: '#AC7F5E',
+    borderWidth: 1,
+    borderColor: '#334155',
+    borderRadius: 10,
+    paddingHorizontal: 14,
+  },
+  currencyPrefix: {
+    fontSize: 16,
+    fontWeight: '700',
+    color: 'black',
+    marginRight: 8,
+  },
+  currencyInput: {
+    flex: 1,
+    paddingVertical: 12,
+    color: 'black',
+    fontSize: 18,
+    fontWeight: '700',
+  },
+  chipWrap: {
+    flexDirection: 'row',
+    flexWrap: 'wrap',
+    gap: 8,
+  },
+  chip: {
+    paddingHorizontal: 12,
+    paddingVertical: 8,
+    borderRadius: 20,
+    borderWidth: 1,
+    borderColor: '#ffff',
+    backgroundColor: '#AC7F5E',
+  },
+  chipActive: {
+    borderColor: '#AC7F5E',
+    backgroundColor: 'rgba(245, 158, 11, 0.16)',
+  },
+  chipText: {
+    fontSize: 13,
+    fontWeight: '600',
+    color: '#94a3b8',
+  },
+  chipTextActive: {
+    color: '#ffff',
+  },
+  methodRow: {
+    flexDirection: 'row',
+    gap: 8,
+  },
+  methodChip: {
+    flex: 1,
+    paddingVertical: 10,
+    borderRadius: 10,
+    borderWidth: 1,
+    borderColor: '#334155',
+    backgroundColor: '#0c0f17',
+    alignItems: 'center',
+  },
+  button: {
+    backgroundColor: '#AC7F5E',
+    borderRadius: 12,
+    paddingVertical: 15,
+    alignItems: 'center',
+    justifyContent: 'center',
+    marginTop: 6,
+  },
+  buttonDisabled: {
+    opacity: 0.6,
+  },
+  buttonText: {
+    color: '#ffff',
+    fontSize: 15,
+    fontWeight: '800',
+  },
+});
