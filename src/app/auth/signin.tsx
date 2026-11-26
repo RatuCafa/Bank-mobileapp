@@ -1,5 +1,5 @@
 import { LoginScreen } from "../../../pages";
 
-export function LoginPage() {
+export default function LoginPage() {
   return <LoginScreen />;
 }
