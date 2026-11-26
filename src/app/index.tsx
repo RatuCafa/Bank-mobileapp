@@ -89,12 +89,12 @@ export default function LoginScreen() {
           </TouchableOpacity>
 
           <TouchableOpacity
-            style={pageStyles.googleButton}
-            onPress={() => router.push("./auth/baru")}
+            style={pageStyles.emailButton}
+            onPress={() => router.push("./feature")}
           >
-            <Text style={pageStyles.googleButtonText}>baru</Text>
+            <Text style={pageStyles.emailButtonText}>baru</Text>
           </TouchableOpacity>
-          
+
         </View>
       </View>
     </ScrollView>

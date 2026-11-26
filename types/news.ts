@@ -1,4 +1,3 @@
-// File: src/types/news.ts
 export interface Article {
   title: string;
   link: string;

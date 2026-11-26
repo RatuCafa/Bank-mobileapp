@@ -1,20 +1,19 @@
-import React, { useEffect, useState } from "react";
-import {
-  Image,
-  ScrollView,
-  Text,
-  View,
-  StatusBar,
-  ActivityIndicator,
-} from "react-native";
 import { FontAwesome } from "@expo/vector-icons";
-import { menuCard } from "../constants";
+import { useEffect, useState } from "react";
+import {
+    ActivityIndicator,
+    Image,
+    ScrollView,
+    StatusBar,
+    Text,
+    View,
+} from "react-native";
 import { renderMenu } from "../component";
+import { menuCard } from "../constants";
 import { dasboardStyles } from "../styles";
 
-// Import service API dan Type
 import { getFinancialNews } from "../src/services/newServices";
-import { Article } from "../src/types/news";
+import { Article } from "../types/news";
 
 export function DashboardScreen() {
   const [news, setNews] = useState<Article[]>([]);
@@ -23,11 +22,8 @@ export function DashboardScreen() {
 
   useEffect(() => {
     const fetchNews = async () => {
-      try {
-        // Memanggil API finlight (bisa kirim kata kunci & jumlah berita)
+      try {   
         const result = await getFinancialNews("finance", 19);
-
-        // PERBAIKAN 1: finlight mengembalikan array di dalam 'result.articles'
         setNews(result.articles || []);
       } catch (error: any) {
         setErrorMsg(error.toString());
