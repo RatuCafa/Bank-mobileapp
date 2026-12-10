@@ -8,6 +8,5 @@ export const menuCard: AppMenu[] = [
     { title: "Pay the all", iconName: "receipt", iconColor : '#20B2AA', navigator: "/"},
     { title: "Save online", iconName: "box", iconColor : '#4B0082', navigator: "/"},
     { title: "Credit card", iconName: "credit-card", iconColor : '#FF8C00', navigator: "/"},
-    { title: "Transaction Report", iconName: "info-circle", iconColor : '#0000CD', navigator: "/menu/catatan"},
     { title: "Currency", iconName: "book-open", iconColor : '#DC143C', navigator: "/menu/dumpScreen"},
 ];
