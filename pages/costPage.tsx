@@ -1,4 +1,6 @@
-import React, { useState } from 'react';
+import type { DocumentPickerAsset } from "expo-document-picker";
+import * as DocumentPicker from "expo-document-picker";
+import { useState } from "react";
 import {
   ActivityIndicator,
   Alert,
@@ -10,49 +12,91 @@ import {
   TextInput,
   TouchableOpacity,
   View,
-} from 'react-native';
-import { supabase } from '../lib/supabase';
-import { pengeluaranStyles as styles } from '../styles';
+} from "react-native";
+import { supabase } from "../lib/supabase";
+import { pengeluaranStyles as styles } from "../styles";
 import {
   KategoriPengeluaran,
   MetodeBayar,
   PengeluaranInsert,
-} from '../types/pengeluaran';
+} from "../types/pengeluaran";
 
 const KATEGORI_LIST: KategoriPengeluaran[] = [
-  'Makan & Minum',
-  'Transportasi',
-  'Tagihan',
-  'Belanja',
-  'Lainnya',
+  "Makan & Minum",
+  "Transportasi",
+  "Tagihan",
+  "Belanja",
+  "Lainnya",
 ];
 
-const METODE_LIST: MetodeBayar[] = ['QRIS', 'Tunai', 'Transfer', 'E-Wallet'];
+const METODE_LIST: MetodeBayar[] = ["QRIS", "Tunai", "Transfer", "E-Wallet"];
 
 export function PengeluaranScreen() {
-  const [judul, setJudul] = useState<string>('');
-  const [nominal, setNominal] = useState<string>('');
-  const [kategori, setKategori] = useState<KategoriPengeluaran>('Makan & Minum');
-  const [metodeBayar, setMetodeBayar] = useState<MetodeBayar>('QRIS');
-  const [catatan, setCatatan] = useState<string>('');
+  const [judul, setJudul] = useState<string>("");
+  const [nominal, setNominal] = useState<string>("");
+  const [kategori, setKategori] =
+    useState<KategoriPengeluaran>("Makan & Minum");
+  const [metodeBayar, setMetodeBayar] = useState<MetodeBayar>("QRIS");
+  const [catatan, setCatatan] = useState<string>("");
   const [totalSesiIni, setTotalSesiIni] = useState<number>(0);
   const [jumlahTransaksi, setJumlahTransaksi] = useState<number>(0);
   const [loading, setLoading] = useState<boolean>(false);
+  const [buktiTransaksi, setBuktiTransaksi] =
+    useState<DocumentPickerAsset | null>(null);
 
   const formatRupiah = (angka: number): string => {
-    return 'Rp ' + angka.toLocaleString('id-ID');
+    return "Rp " + angka.toLocaleString("id-ID");
   };
 
-  const nominalAngka = Number(nominal.replace(/[^0-9]/g, '')) || 0;
+  const nominalAngka = Number(nominal.replace(/[^0-9]/g, "")) || 0;
+
+  const formatUkuranFile = (bytes?: number): string => {
+    if (!bytes) return "Ukuran tidak diketahui";
+
+    return `${(bytes / 1024).toFixed(2)} KB`;
+  };
+
+  const handlePilihDokumen = async (): Promise<void> => {
+    try {
+      const result = await DocumentPicker.getDocumentAsync({
+        type: ["application/pdf", "image/*"],
+        copyToCacheDirectory: true,
+        multiple: false,
+      });
+
+      // Periksa apakah pengguna membatalkan pemilihan
+      if (result.canceled) {
+        return;
+      }
+
+      // Ambil file yang dipilih
+      const file = result.assets[0];
+
+      setBuktiTransaksi(file);
+
+      Alert.alert("File Berhasil Dipilih", `Nama file: ${file.name}`);
+    } catch (error) {
+      Alert.alert(
+        "Gagal Memilih File",
+        "Terjadi kesalahan saat membuka dokumen.",
+      );
+    }
+  };
 
   const handleSimpanPengeluaran = async (): Promise<void> => {
     if (!judul.trim()) {
-      Alert.alert('Data Belum Lengkap', 'Nama atau keperluan pengeluaran wajib diisi.');
+      Alert.alert(
+        "Data Belum Lengkap",
+        "Nama atau keperluan pengeluaran wajib diisi.",
+      );
       return;
     }
 
     if (nominalAngka <= 0) {
-      Alert.alert('Nominal Tidak Valid', 'Masukkan nominal pengeluaran lebih dari Rp 0.');
+      Alert.alert(
+        "Nominal Tidak Valid",
+        "Masukkan nominal pengeluaran lebih dari Rp 0.",
+      );
       return;
     }
 
@@ -67,7 +111,7 @@ export function PengeluaranScreen() {
     };
 
     try {
-      const { error } = await supabase.from('pengeluaran').insert([payload]);
+      const { error } = await supabase.from("pengeluaran").insert([payload]);
 
       if (error) {
         throw error;
@@ -77,17 +121,20 @@ export function PengeluaranScreen() {
       setJumlahTransaksi((prev) => prev + 1);
 
       Alert.alert(
-        'Tersimpan',
-        `${payload.judul} (${formatRupiah(nominalAngka)}) berhasil dicatat.`
+        "Tersimpan",
+        `${payload.judul} (${formatRupiah(nominalAngka)}) berhasil dicatat.`,
       );
 
-      setJudul('');
-      setNominal('');
-      setCatatan('');
+      setJudul("");
+      setNominal("");
+      setCatatan("");
+      setBuktiTransaksi(null);
     } catch (err: unknown) {
       const message =
-        err instanceof Error ? err.message : 'Gagal menyimpan data pengeluaran.';
-      Alert.alert('Gagal Menyimpan', message);
+        err instanceof Error
+          ? err.message
+          : "Gagal menyimpan data pengeluaran.";
+      Alert.alert("Gagal Menyimpan", message);
     } finally {
       setLoading(false);
     }
@@ -97,12 +144,17 @@ export function PengeluaranScreen() {
     <SafeAreaView style={styles.safeArea}>
       <KeyboardAvoidingView
         style={{ flex: 1 }}
-        behavior={Platform.OS === 'ios' ? 'padding' : undefined}
+        behavior={Platform.OS === "ios" ? "padding" : undefined}
       >
-        <ScrollView contentContainerStyle={styles.container} keyboardShouldPersistTaps="handled">
+        <ScrollView
+          contentContainerStyle={styles.container}
+          keyboardShouldPersistTaps="handled"
+        >
           <View style={styles.summaryCard}>
             <Text style={styles.summaryLabel}>Total Tercatat Sesi Ini</Text>
-            <Text style={styles.summaryAmount}>{formatRupiah(totalSesiIni)}</Text>
+            <Text style={styles.summaryAmount}>
+              {formatRupiah(totalSesiIni)}
+            </Text>
             <Text style={styles.summarySubtext}>
               {jumlahTransaksi} transaksi berhasil dikirim ke Supabase
             </Text>
@@ -118,8 +170,12 @@ export function PengeluaranScreen() {
                   placeholder="0"
                   placeholderTextColor="#475569"
                   keyboardType="number-pad"
-                  value={nominalAngka > 0 ? nominalAngka.toLocaleString('id-ID') : ''}
-                  onChangeText={(text) => setNominal(text.replace(/[^0-9]/g, ''))}
+                  value={
+                    nominalAngka > 0 ? nominalAngka.toLocaleString("id-ID") : ""
+                  }
+                  onChangeText={(text) =>
+                    setNominal(text.replace(/[^0-9]/g, ""))
+                  }
                   editable={!loading}
                 />
               </View>
@@ -149,7 +205,12 @@ export function PengeluaranScreen() {
                       onPress={() => setKategori(item)}
                       disabled={loading}
                     >
-                      <Text style={[styles.chipText, isActive && styles.chipTextActive]}>
+                      <Text
+                        style={[
+                          styles.chipText,
+                          isActive && styles.chipTextActive,
+                        ]}
+                      >
                         {item}
                       </Text>
                     </TouchableOpacity>
@@ -170,7 +231,12 @@ export function PengeluaranScreen() {
                       onPress={() => setMetodeBayar(metode)}
                       disabled={loading}
                     >
-                      <Text style={[styles.chipText, isActive && styles.chipTextActive]}>
+                      <Text
+                        style={[
+                          styles.chipText,
+                          isActive && styles.chipTextActive,
+                        ]}
+                      >
                         {metode}
                       </Text>
                     </TouchableOpacity>
@@ -189,6 +255,54 @@ export function PengeluaranScreen() {
                 onChangeText={setCatatan}
                 editable={!loading}
               />
+            </View>
+
+            <View style={styles.inputGroup}>
+              <Text style={styles.label}>Bukti Transaksi (Opsional)</Text>
+
+              <TouchableOpacity
+                style={styles.button}
+                onPress={handlePilihDokumen}
+                disabled={loading}
+              >
+                <Text style={styles.buttonText}>
+                  {buktiTransaksi
+                    ? "Ganti Bukti Transaksi"
+                    : "Pilih Bukti Transaksi"}
+                </Text>
+              </TouchableOpacity>
+
+              {buktiTransaksi && (
+                <View
+                  style={{
+                    marginTop: 12,
+                    padding: 12,
+                    backgroundColor: "#AC7F5E",
+                    borderRadius: 10,
+                  }}
+                >
+                  <Text style={{ color: "white", fontWeight: "700" }}>
+                    {buktiTransaksi.name}
+                  </Text>
+
+                  <Text style={{ color: "white", marginTop: 5 }}>
+                    Ukuran: {formatUkuranFile(buktiTransaksi.size)}
+                  </Text>
+
+                  <Text style={{ color: "white", marginTop: 5 }}>
+                    Tipe: {buktiTransaksi.mimeType || "Tidak diketahui"}
+                  </Text>
+
+                  <TouchableOpacity
+                    onPress={() => setBuktiTransaksi(null)}
+                    style={{ marginTop: 10 }}
+                  >
+                    <Text style={{ color: "#FFE0E0", fontWeight: "700" }}>
+                      Hapus File
+                    </Text>
+                  </TouchableOpacity>
+                </View>
+              )}
             </View>
 
             <TouchableOpacity

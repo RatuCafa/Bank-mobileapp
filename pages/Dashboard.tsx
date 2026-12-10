@@ -18,6 +18,7 @@ import { handleLogout } from "../functions"; // Pastikan path import benar
 import { useAuth } from "../context/AuthContext";
 import { getFinancialNews } from "../component";
 import { Article } from "../types";
+import * as Network from "expo-network";
 
 export function DashboardScreen() {
   const [news, setNews] = useState<Article[]>([]);
@@ -25,6 +26,39 @@ export function DashboardScreen() {
   const [errorMsg, setErrorMsg] = useState("");
   const { user, session } = useAuth();
   const [isLoggingOut, setIsLoggingOut] = useState(false);
+  const [networkState, setNetworkState] = useState<Awaited<
+    ReturnType<typeof Network.getNetworkStateAsync>
+  > | null>(null);
+
+  useEffect(() => {
+    let isMounted = true;
+
+    // Mengambil status koneksi pertama kali
+    const checkNetwork = async () => {
+      try {
+        const state = await Network.getNetworkStateAsync();
+
+        if (isMounted) {
+          setNetworkState(state);
+        }
+      } catch (error) {
+        console.log("Gagal mengambil status jaringan:", error);
+      }
+    };
+
+    checkNetwork();
+
+    // Memantau perubahan koneksi secara otomatis
+    const subscription = Network.addNetworkStateListener((state) => {
+      setNetworkState(state);
+    });
+
+    // Membersihkan listener ketika komponen dilepas
+    return () => {
+      isMounted = false;
+      subscription.remove();
+    };
+  }, []);
 
   const onLogout = async () => {
     if (isLoggingOut) return;
@@ -117,6 +151,95 @@ export function DashboardScreen() {
               <Text style={dasboardStyles.cardBalance}>Rp3,469,000.52</Text>
               <Text style={dasboardStyles.cardLogo}>VISA</Text>
             </View>
+          </View>
+        </View>
+
+        {/* Network Status Section */}
+        <View
+          style={{
+            marginHorizontal: 20,
+            marginTop: 20,
+            marginBottom: 10,
+            padding: 16,
+            backgroundColor: "#FFFFFF",
+            borderRadius: 12,
+            elevation: 2,
+          }}
+        >
+          <View
+            style={{
+              flexDirection: "row",
+              alignItems: "center",
+              justifyContent: "space-between",
+            }}
+          >
+            <View>
+              <Text
+                style={{
+                  fontSize: 16,
+                  fontWeight: "bold",
+                  color: "#3E2723",
+                }}
+              >
+                Status Koneksi Internet
+              </Text>
+
+              <Text style={{ color: "#777", marginTop: 5 }}>
+                {networkState === null
+                  ? "Memeriksa koneksi..."
+                  : networkState.isConnected === false
+                    ? "Perangkat tidak terhubung"
+                    : networkState.isInternetReachable === false
+                      ? "Tidak ada akses internet"
+                      : networkState.isInternetReachable === true
+                        ? "Internet tersedia"
+                        : "Status internet belum diketahui"}
+              </Text>
+            </View>
+
+            <View
+              style={{
+                backgroundColor:
+                  networkState?.isConnected &&
+                  networkState?.isInternetReachable !== false
+                    ? "#E8F5E9"
+                    : "#FFEBEE",
+                paddingHorizontal: 12,
+                paddingVertical: 8,
+                borderRadius: 20,
+              }}
+            >
+              <Text
+                style={{
+                  fontWeight: "bold",
+                  color:
+                    networkState?.isConnected &&
+                    networkState?.isInternetReachable !== false
+                      ? "#2E7D32"
+                      : "#C62828",
+                }}
+              >
+                {networkState === null
+                  ? "Loading"
+                  : networkState.isConnected &&
+                      networkState.isInternetReachable !== false
+                    ? "Online"
+                    : "Offline"}
+              </Text>
+            </View>
+          </View>
+
+          <View
+            style={{
+              marginTop: 12,
+              borderTopWidth: 1,
+              borderTopColor: "#EEEEEE",
+              paddingTop: 10,
+            }}
+          >
+            <Text style={{ color: "#666", fontSize: 13 }}>
+              Jenis Koneksi: {networkState?.type ?? "Tidak diketahui"}
+            </Text>
           </View>
         </View>
 
