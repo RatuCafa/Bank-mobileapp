@@ -99,7 +99,7 @@ export function DumpPage() {
 
         // THEN() - Mengambil data dari API menggunakan fetch()
         .then((targets) => {
-          const url = `http://172.16.51.243:3000/api/rates?source=${source}&targets=${encodeURIComponent(targets)}`;
+          const url = `http://172.16.50.227:3000/api/rates?source=${source}&targets=${encodeURIComponent(targets)}`;
 
           return fetch(url);
         })
