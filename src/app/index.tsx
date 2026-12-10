@@ -103,8 +103,15 @@ export default function LoginScreen() {
               <Text style={pageStyles.emailButtonText}>Sign In</Text>
             </TouchableOpacity>
           </Link>
+          <TouchableOpacity
+            style={pageStyles.googleButton}
+            onPress={() => router.push("./menu/notes")}
+          >
+            <Text style={pageStyles.googleButtonText}>Notes</Text>
+          </TouchableOpacity>
         </View>
       </View>
     </ScrollView>
   );
 }
+// 202410370110465
