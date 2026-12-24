@@ -1,4 +1,4 @@
-import { SignupScreen } from "../../../pages";
+import { SignupScreen } from "../../../pages/SignUp";
 
 export default function SignupPage() {
   return <SignupScreen />;
