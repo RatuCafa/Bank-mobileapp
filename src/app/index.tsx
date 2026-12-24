@@ -1,5 +1,12 @@
 import { useEffect, useContext } from "react";
-import { Text, View, TouchableOpacity, Image, ScrollView } from "react-native";
+import {
+  Text,
+  View,
+  TouchableOpacity,
+  Image,
+  ScrollView,
+  StyleSheet,
+} from "react-native";
 import { Link, router } from "expo-router";
 import AsyncStorage from "@react-native-async-storage/async-storage";
 import { pageStyles } from "../../styles";
@@ -35,6 +42,16 @@ export default function LoginScreen() {
 
     saveTheme();
   }, [darkMode]);
+
+  const emailButtonStyle = StyleSheet.flatten([
+    pageStyles.emailButton,
+    { width: "100%", justifyContent: "center", alignItems: "center" },
+  ]);
+
+  const emailButtonTextStyle = StyleSheet.flatten([
+    pageStyles.emailButtonText,
+    { textAlign: "center" },
+  ]);
 
   return (
     <ScrollView
@@ -93,14 +110,14 @@ export default function LoginScreen() {
         <View style={pageStyles.buttonContainer}>
           <TouchableOpacity
             style={pageStyles.googleButton}
-            onPress={() => router.push("./auth/signup")}
+            onPress={() => router.push("/auth/signup")}
           >
             <Text style={pageStyles.googleButtonText}>Sign Up now</Text>
           </TouchableOpacity>
 
-          <Link href={"/auth"} style={pageStyles.emailButton}>
-            <TouchableOpacity style={{justifyContent: "center"}}>
-              <Text style={pageStyles.emailButtonText}>Sign In</Text>
+          <Link href="/auth" asChild>
+            <TouchableOpacity style={emailButtonStyle}>
+              <Text style={emailButtonTextStyle}>Sign In</Text>
             </TouchableOpacity>
           </Link>
         </View>

@@ -129,7 +129,7 @@ export function LoginScreen() {
 
               <View style={SignInStyle.signUpRow}>
                 <Text style={SignInStyle.noAccountText}>
-                  Don't have an account?{" "}
+                  Don&apos;t have an account?{" "}
                 </Text>
                 <TouchableOpacity onPress={() => router.push("./auth/signup")}>
                   <Text style={SignInStyle.signUpText}>Sign Up</Text>
@@ -142,3 +142,4 @@ export function LoginScreen() {
     </KeyboardAvoidingView>
   );
 }
+//tambah page baru dan buat button baru dari home yang mengarah ke page baru tersebut.

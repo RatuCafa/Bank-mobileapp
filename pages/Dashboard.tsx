@@ -1,20 +1,20 @@
 import React from "react";
 import { useEffect, useState } from "react";
 import {
+  ActivityIndicator,
   Image,
   ScrollView,
   Text,
   View,
   StatusBar,
-  ActivityIndicator,
   Alert,
   TouchableOpacity,
 } from "react-native";
 import { FontAwesome, Ionicons } from "@expo/vector-icons";
 import { menuCard } from "../constants";
-import { renderMenu } from "../component"; // Pastikan path ini benar mengarah ke menuCard.tsx
+import { renderMenu } from "../component"; 
 import { dasboardStyles } from "../styles";
-import { handleLogout } from "../functions"; // Pastikan path import benar
+import { handleLogout } from "../functions"; 
 import { useAuth } from "../context/AuthContext";
 import { getFinancialNews } from "../component";
 import { Article } from "../types";

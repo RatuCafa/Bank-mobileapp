@@ -1,12 +1,17 @@
 import { NewsResponse } from "../types";
 
-const API_KEY = "API_KEY";
+const API_KEY = process.env.EXPO_PUBLIC_FINLIGHT_API_KEY;
 
 export function getFinancialNews(
   query: string = "market",
   pageSize: number = 10,
 ): Promise<NewsResponse> {
   return new Promise((resolve, reject) => {
+    if (!API_KEY) {
+      reject("EXPO_PUBLIC_FINLIGHT_API_KEY belum dikonfigurasi.");
+      return;
+    }
+
     const url = "https://api.finlight.me/v2/articles";
 
     fetch(url, {

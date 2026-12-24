@@ -1,59 +1,99 @@
-// 1.1 IMPORT SECTION
 import { Platform } from "react-native";
-import * as Device from "expo-device";
 import * as Notifications from "expo-notifications";
+import * as Device from "expo-device";
 import Constants from "expo-constants";
 
-// 1.2 PUSH TOKEN REGISTRATION PIPELINE
-export async function registerForPushNotificationsAsync(): Promise<
-  string | null
-> {
-  let token: string | null = null;
+Notifications.setNotificationHandler({
+  handleNotification: async () => ({
+    shouldShowAlert: true,
+    shouldPlaySound: true,
+    shouldSetBadge: false,
+    shouldShowBanner: true,
+    shouldShowList: true,
+  }),
+});
 
-  // STEP 1: PHYSICAL DEVICE CHECK
-  if (!Device.isDevice) {
-    alert(
-      "Must use physical device for Remote Push Notifications! Emulators lack hardware push antennas.",
-    );
-    return null;
-  }
-
-  if (Platform.OS === "android") {
+export async function setupNotificationChannel() {
+  if (Platform.OS !== "android") return;
+  try {
     await Notifications.setNotificationChannelAsync("default", {
-      name: "General Tactical Notifications",
+      name: "Notifikasi My Camel",
       importance: Notifications.AndroidImportance.MAX,
       vibrationPattern: [0, 250, 250, 250],
+      sound: "default",
     });
+  } catch (err) {
+    console.warn("Gagal membuat notification channel:", err);
   }
+}
 
-  // STEP 3: REQUEST PERMISSIONS
-  const { status: existingStatus } = await Notifications.getPermissionsAsync();
-  let finalStatus = existingStatus;
+// 1. Notif instan ala BRI saat transfer berhasil
+export async function notifyTransferSuccess(params: {
+  nominal: string;
+  tujuan: string;
+}) {
+  await setupNotificationChannel();
+  return Notifications.scheduleNotificationAsync({
+    content: {
+      title: "Transfer Berhasil • My Camel",
+      body: `Transfer Rp${params.nominal.trim()} ke ${params.tujuan.trim()} telah diproses.`,
+      sound: "default",
+      data: { screen: "/menu" },
+    },
+    trigger: null,
+  });
+}
 
-  if (existingStatus !== "granted") {
-    const { status } = await Notifications.requestPermissionsAsync();
-    finalStatus = status;
-  }
+// 2. Notif terjadwal bulanan (contoh: tanggal 10, jam 12, menit 0, "Bayar Air")
+export async function scheduleMonthlyBillReminder(params: {
+  label: string;
+  day: number;
+  hour: number;
+  minute: number;
+}) {
+  await setupNotificationChannel();
+  const cleanLabel = params.label.trim() || "Tagihan Bulanan";
 
-  if (finalStatus !== "granted") {
-    alert("Permission Denied: Push alerts disabled.");
-    return null;
-  }
+  return Notifications.scheduleNotificationAsync({
+    content: {
+      title: `Pengingat ${cleanLabel}`,
+      body: `Waktunya ${cleanLabel.toLowerCase()} setiap tanggal ${params.day} pukul ${String(params.hour).padStart(2, "0")}:${String(params.minute).padStart(2, "0")}.`,
+      sound: "default",
+      data: { screen: "/menu/pengeluaran" },
+    },
+    trigger: {
+      type: Notifications.SchedulableTriggerInputTypes.MONTHLY,
+      day: params.day,
+      hour: params.hour,
+      minute: params.minute,
+      channelId: "default",
+    }, //
+  });
+}
 
-  // STEP 4: RETRIEVE THE UNIQUE EXPONENT PUSH TOKEN
-  try {
-    const projectId =
-      Constants?.expoConfig?.extra?.eas?.projectId ??
-      Constants?.easConfig?.projectId;
+export async function cancelScheduledBillReminder(notificationId: string) {
+  await Notifications.cancelScheduledNotificationAsync(notificationId); //
+}
 
-    const pushTokenData = await Notifications.getExpoPushTokenAsync(
-      projectId ? { projectId } : undefined,
-    );
-    token = pushTokenData.data;
-    console.log("Your Device Push Token:", token);
-  } catch (error) {
-    console.error("Failed to obtain push token:", error);
-  }
+// 3. Registrasi & ambil ExponentPushToken
+export async function registerForPushTokenAsync(): Promise<string | null> {
+  if (!Device.isDevice) return null;
+  await setupNotificationChannel();
 
-  return token;
+  const { status: existing } = await Notifications.getPermissionsAsync();
+  const finalStatus =
+    existing === "granted"
+      ? existing
+      : (await Notifications.requestPermissionsAsync()).status;
+
+  if (finalStatus !== "granted") return null;
+
+  const projectId =
+    Constants?.expoConfig?.extra?.eas?.projectId ??
+    Constants?.easConfig?.projectId;
+
+  const tokenData = await Notifications.getExpoPushTokenAsync(
+    projectId ? { projectId } : undefined
+  );
+  return tokenData.data;
 }

@@ -1,4 +1,4 @@
-import { PengeluaranScreen } from "../../../pages";
+import { PengeluaranScreen } from "../../../pages/costPage";
 
 export default function pengeluaranPage() {
     return <PengeluaranScreen />;

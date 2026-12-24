@@ -1,4 +1,4 @@
-import { useEffect, useState } from "react";
+import { useState } from "react";
 import {
   ActivityIndicator,
   Keyboard,
@@ -16,7 +16,7 @@ interface RateItem {
   rate: number;
 }
 
-export function dumpPage() {
+export function DumpPage() {
   const [amount, setAmount] = useState("1");
   const [sourceCurrency, setSourceCurrency] = useState("USD");
   const [targetInput, setTargetInput] = useState("");
@@ -99,7 +99,7 @@ export function dumpPage() {
 
         // THEN() - Mengambil data dari API menggunakan fetch()
         .then((targets) => {
-          const url = `{IP ADDRESS}:3000/api/rates?source=${source}&targets=${targets}`;
+          const url = `http://172.16.50.227:3000/api/rates?source=${source}&targets=${encodeURIComponent(targets)}`;
 
           return fetch(url);
         })
@@ -118,7 +118,7 @@ export function dumpPage() {
           });
         })
 
-        
+
         .then((result) => {
           if (!Array.isArray(result)) {
             return Promise.reject(new Error("Format data API tidak valid."));
@@ -150,11 +150,6 @@ export function dumpPage() {
         })
     );
   };
-
-  // Mengambil kurs saat halaman pertama kali dibuka
-  useEffect(() => {
-    fetchRates();
-  }, []);
 
   const numericAmount = Number(amount) || 0;
 

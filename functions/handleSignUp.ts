@@ -1,43 +1,18 @@
-
 import { Alert } from "react-native";
 import { supabase } from "../lib/supabase";
 import { SignupData } from "../types";
 
 export const handleSignup = async (data: SignupData): Promise<boolean> => {
-  // Validasi kolom wajib
-  if (
-    !data.namaLengkap ||
-    !data.ttl ||
-    !data.nik ||
-    !data.alamat ||
-    !data.namaIbuKandung ||
-    !data.noHp ||
-    !data.email ||
-    !data.pekerjaan ||
-    !data.password
-  ) {
-    Alert.alert("Peringatan", "Semua kolom wajib diisi!");
-    return false;
-  }
-
-  if (data.nik.length !== 16) {
-    Alert.alert("Peringatan", "NIK harus terdiri dari 16 angka.");
-    return false;
-  }
-
-  if (data.password.length < 6) {
-    Alert.alert("Peringatan", "Password minimal 6 karakter.");
-    return false;
-  }
-
   try {
+    const cleanEmail = data.email.trim().toLowerCase();
+
     const { data: result, error } = await supabase.auth.signUp({
-      email: data.email.trim().toLowerCase(),
+      email: cleanEmail,
       password: data.password,
       options: {
         data: {
-          nama_lengkap: data.namaLengkap,
-          pekerjaan: data.pekerjaan,
+          nama_lengkap: data.namaLengkap.trim(),
+          pekerjaan: data.pekerjaan.trim(),
         },
       },
     });
@@ -48,31 +23,33 @@ export const handleSignup = async (data: SignupData): Promise<boolean> => {
     }
 
     if (!result.user) {
-      Alert.alert(
-        "Pendaftaran Gagal",
-        "Akun belum berhasil dibuat. Silakan coba kembali."
-      );
+      Alert.alert("Pendaftaran Gagal", "Akun belum berhasil dibuat.");
       return false;
     }
 
-    if (!result.session) {
-      Alert.alert(
-        "Pendaftaran Berhasil",
-        "Silakan periksa email untuk melakukan konfirmasi akun sebelum login."
-      );
-    } else {
-      Alert.alert(
-        "Pendaftaran Berhasil",
-        "Akun berhasil dibuat. Silakan lanjutkan ke aplikasi."
-      );
+    const { error: insertError } = await supabase.from("signup").insert([
+      {
+        user_id: result.user.id,
+        nama_lengkap: data.namaLengkap.trim(),
+        ttl: data.ttl.trim(),
+        nik: data.nik.trim(),
+        alamat: data.alamat.trim(),
+        nama_ibu_kandung: data.namaIbuKandung.trim(),
+        no_hp: data.noHp.trim(),
+        pekerjaan: data.pekerjaan.trim(),
+      },
+    ]);
+
+    if (insertError) {
+      Alert.alert("Gagal Simpan ke Tabel signup", insertError.message);
+      return false;
     }
 
     return true;
-  } catch {
-    Alert.alert(
-      "Kesalahan",
-      "Terjadi gangguan koneksi. Silakan coba kembali."
-    );
+
+    
+  } catch (err: any) {
+    Alert.alert("Kesalahan", err?.message || "Terjadi gangguan koneksi.");
     return false;
   }
 };
