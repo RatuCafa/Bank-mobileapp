@@ -15,7 +15,7 @@ export function PushTokenScreen() {
       if (!expoToken) {
         Alert.alert(
           "Token Tidak Tersedia",
-          "Pastikan pakai HP fisik dan izin notifikasi sudah diizinkan."
+          "Pastikan pakai HP fisik dan izin notifikasi sudah diizinkan.",
         );
         return;
       }
@@ -32,16 +32,31 @@ export function PushTokenScreen() {
   };
 
   return (
-    <ScrollView contentContainerStyle={{ padding: 20, paddingTop: 50, flexGrow: 1 }}>
-      <TouchableOpacity onPress={() => router.back()} style={{ marginBottom: 16 }}>
-        <Text style={{ color: "#9A7B62", fontWeight: "600", fontSize: 16 }}>← Kembali</Text>
+    <ScrollView
+      contentContainerStyle={{ padding: 20, paddingTop: 50, flexGrow: 1 }}
+    >
+      <TouchableOpacity
+        onPress={() => router.back()}
+        style={{ marginBottom: 16 }}
+      >
+        <Text style={{ color: "#9A7B62", fontWeight: "600", fontSize: 16 }}>
+          ← Kembali
+        </Text>
       </TouchableOpacity>
 
-      <Text style={{ fontSize: 22, fontWeight: "bold", color: "#3E2723", marginBottom: 8 }}>
+      <Text
+        style={{
+          fontSize: 22,
+          fontWeight: "bold",
+          color: "#3E2723",
+          marginBottom: 8,
+        }}
+      >
         Remote Push Token
       </Text>
       <Text style={{ color: "#666", marginBottom: 20 }}>
-        Ambil token perangkat lalu kirim payload JSON (sertakan data.screen) lewat Expo Push Tool.
+        Ambil token perangkat lalu kirim payload JSON (sertakan data.screen)
+        lewat Expo Push Tool.
       </Text>
 
       <TouchableOpacity
@@ -70,7 +85,9 @@ export function PushTokenScreen() {
           marginBottom: 14,
         }}
       >
-        <Text style={{ fontSize: 12, color: "#777", marginBottom: 6 }}>Token Perangkat:</Text>
+        <Text style={{ fontSize: 12, color: "#777", marginBottom: 6 }}>
+          Token Perangkat:
+        </Text>
         <Text selectable style={{ color: "#3E2723", fontWeight: "600" }}>
           {token ?? "Belum ada token"}
         </Text>

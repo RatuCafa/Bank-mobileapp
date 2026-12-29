@@ -1,22 +1,3 @@
-/*
-==================================================
-TABLE OF CONTENTS
-1.1 IMPORTS SECTION
-1.2 EXPORT DEFAULT FUNCTION
-    2.1 STATE SECTION
-    2.2 FUNCTION SECTION
-    2.3 MAIN RENDER SECTION
-        3.1 MAIN VIEW COMPONENT
-            4.1 PAGE TITLE
-            4.2 GET LOCATION BUTTON
-            4.3 LOCATION RESULTS (IF ANY)
-                5.1 LOCATION RESULTS MAIN VIEW COMPONENT
-                    6.1 LATITUDE
-                    6.2 LONGITUDE
-                    6.3 ACCURACY
-1.3 STYLESHEET SECTION
-==================================================
-*/
 
 // 1.1 IMPORTS SECTION
 import { useState } from "react";

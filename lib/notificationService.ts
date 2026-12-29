@@ -76,24 +76,53 @@ export async function cancelScheduledBillReminder(notificationId: string) {
 }
 
 // 3. Registrasi & ambil ExponentPushToken
-export async function registerForPushTokenAsync(): Promise<string | null> {
-  if (!Device.isDevice) return null;
-  await setupNotificationChannel();
+export async function registerForPushTokenAsync(): Promise<
+  string | null
+> {
+  let token: string | null = null;
 
-  const { status: existing } = await Notifications.getPermissionsAsync();
-  const finalStatus =
-    existing === "granted"
-      ? existing
-      : (await Notifications.requestPermissionsAsync()).status;
+  if (!Device.isDevice) {
+    alert(
+      "Must use physical device for Remote Push Notifications! Emulators lack hardware push antennas.",
+    );
+    return null;
+  }
 
-  if (finalStatus !== "granted") return null;
+  if (Platform.OS === "android") {
+    await Notifications.setNotificationChannelAsync("default", {
+      name: "General Tactical Notifications",
+      importance: Notifications.AndroidImportance.MAX,
+      vibrationPattern: [0, 250, 250, 250],
+    });
+  }
 
-  const projectId =
-    Constants?.expoConfig?.extra?.eas?.projectId ??
-    Constants?.easConfig?.projectId;
+  // STEP 3: REQUEST PERMISSIONS
+  const { status: existingStatus } = await Notifications.getPermissionsAsync();
+  let finalStatus = existingStatus;
 
-  const tokenData = await Notifications.getExpoPushTokenAsync(
-    projectId ? { projectId } : undefined
-  );
-  return tokenData.data;
+  if (existingStatus !== "granted") {
+    const { status } = await Notifications.requestPermissionsAsync();
+    finalStatus = status;
+  }
+
+  if (finalStatus !== "granted") {
+    alert("Permission Denied: Push alerts disabled.");
+    return null;
+  }
+
+  try {
+    const projectId =
+      Constants?.expoConfig?.extra?.eas?.projectId ??
+      Constants?.easConfig?.projectId;
+
+    const pushTokenData = await Notifications.getExpoPushTokenAsync(
+      projectId ? { projectId } : undefined,
+    );
+    token = pushTokenData.data;
+    console.log("Your Device Push Token:", token);
+  } catch (error) {
+    console.error("Failed to obtain push token:", error);
+  }
+
+  return token;
 }

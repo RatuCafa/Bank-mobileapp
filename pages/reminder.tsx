@@ -28,8 +28,7 @@ export function ReminderScreen() {
 
   const loadReminders = async () => {
     try {
-      const scheduled =
-        await Notifications.getAllScheduledNotificationsAsync();
+      const scheduled = await Notifications.getAllScheduledNotificationsAsync();
       setReminders(scheduled);
     } catch (error) {
       console.warn("Gagal memuat daftar pengingat:", error);
@@ -38,6 +37,29 @@ export function ReminderScreen() {
 
   useEffect(() => {
     loadReminders();
+    function redirect(notification: Notifications.Notification) {
+      const url = "/menu/helloworld";
+      if (typeof url === "string") {
+        router.push(url);
+        Notifications.clearLastNotificationResponse();
+      }
+    }
+
+    const response = Notifications.getLastNotificationResponse();
+    if (response?.notification) {
+      redirect(response.notification);
+    }
+
+    const subscription = Notifications.addNotificationResponseReceivedListener(
+      (response) => {
+        redirect(response.notification);
+      },
+    );
+
+    return () => {
+      subscription.remove();
+    };
+    
   }, []);
 
   const handleSetReminder = async () => {
@@ -73,15 +95,12 @@ export function ReminderScreen() {
       Alert.alert(
         "Pengingat Disimpan",
         `"${label.trim()}" dijadwalkan setiap tanggal ${d} pukul ${String(
-          h
-        ).padStart(2, "0")}:${String(m).padStart(2, "0")}.`
+          h,
+        ).padStart(2, "0")}:${String(m).padStart(2, "0")}.`,
       );
       await loadReminders();
     } catch (error: any) {
-      Alert.alert(
-        "Gagal",
-        error?.message || "Gagal menjadwalkan pengingat."
-      );
+      Alert.alert("Gagal", error?.message || "Gagal menjadwalkan pengingat.");
     }
   };
 
@@ -95,7 +114,7 @@ export function ReminderScreen() {
             label.trim().toLowerCase() || "membayar tagihan"
           } sekarang!`,
           sound: "default",
-          data: { screen: "/menu" },
+          data: { screen: "./menu" },
         },
         trigger: {
           type: Notifications.SchedulableTriggerInputTypes.TIME_INTERVAL,
@@ -104,22 +123,17 @@ export function ReminderScreen() {
         },
       });
       Alert.alert("Tes Demo Aktif", "Notifikasi akan muncul dalam 5 detik.");
+
       await loadReminders();
     } catch (error: any) {
-      Alert.alert(
-        "Gagal",
-        error?.message || "Gagal menjalankan tes 5 detik."
-      );
+      Alert.alert("Gagal", error?.message || "Gagal menjalankan tes 5 detik.");
     }
   };
 
   const handleCancelOne = async (id: string, title?: string | null) => {
     try {
       await cancelScheduledBillReminder(id);
-      Alert.alert(
-        "Dibatalkan",
-        `${title || "Pengingat"} berhasil dibatalkan.`
-      );
+      Alert.alert("Dibatalkan", `${title || "Pengingat"} berhasil dibatalkan.`);
       await loadReminders();
     } catch (error: any) {
       Alert.alert("Gagal", error?.message || "Gagal membatalkan pengingat.");
@@ -145,7 +159,11 @@ export function ReminderScreen() {
       behavior={Platform.OS === "ios" ? "padding" : "height"}
     >
       <ScrollView
-        contentContainerStyle={{ padding: 20, paddingTop: 50, paddingBottom: 40 }}
+        contentContainerStyle={{
+          padding: 20,
+          paddingTop: 50,
+          paddingBottom: 40,
+        }}
         keyboardShouldPersistTaps="handled"
       >
         <TouchableOpacity
@@ -168,8 +186,8 @@ export function ReminderScreen() {
           Pengingat Tagihan Bulanan
         </Text>
         <Text style={{ color: "#777", marginBottom: 20 }}>
-          Atur jadwal otomatis tiap bulan (misal tanggal 10 jam 12:00 untuk bayar
-          air).
+          Atur jadwal otomatis tiap bulan (misal tanggal 10 jam 12:00 untuk
+          bayar air).
         </Text>
 
         <Text style={{ fontWeight: "600", color: "#3E2723", marginBottom: 6 }}>

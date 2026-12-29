@@ -30,6 +30,60 @@ export function DashboardScreen() {
     ReturnType<typeof Network.getNetworkStateAsync>
   > | null>(null);
 
+  // Mengambil berita keuangan dari newsService saat dashboard dibuka.
+  useEffect(() => {
+    let isMounted = true;
+
+    const fetchNews = async () => {
+      try {
+        setLoading(true);
+        setErrorMsg("");
+
+        const response = await getFinancialNews("finance", 10);
+
+        // Mendukung bentuk respons Finlight yang umum digunakan.
+        const payload = response as unknown as {
+          articles?: Article[];
+          data?: Article[] | { articles?: Article[] };
+        };
+
+        let articles: Article[] = [];
+
+        if (Array.isArray(payload.articles)) {
+          articles = payload.articles;
+        } else if (Array.isArray(payload.data)) {
+          articles = payload.data;
+        } else if (payload.data && !Array.isArray(payload.data)) {
+          articles = payload.data.articles ?? [];
+        }
+
+        if (isMounted) {
+          setNews(articles);
+        }
+      } catch (error) {
+        console.error("Gagal mengambil berita keuangan:", error);
+
+        if (isMounted) {
+          setErrorMsg(
+            typeof error === "string"
+              ? error
+              : "Berita gagal dimuat. Periksa koneksi internet dan konfigurasi API key.",
+          );
+        }
+      } finally {
+        if (isMounted) {
+          setLoading(false);
+        }
+      }
+    };
+
+    fetchNews();
+
+    return () => {
+      isMounted = false;
+    };
+  }, []);
+
   useEffect(() => {
     let isMounted = true;
 
@@ -45,6 +99,8 @@ export function DashboardScreen() {
         console.log("Gagal mengambil status jaringan:", error);
       }
     };
+
+    
 
     checkNetwork();
 
@@ -273,6 +329,10 @@ export function DashboardScreen() {
           ) : errorMsg ? (
             <Text style={{ color: "red", textAlign: "center", marginTop: 20 }}>
               {errorMsg}
+            </Text>
+          ) : news.length === 0 ? (
+            <Text style={{ color: "#777", textAlign: "center", marginTop: 20 }}>
+              Belum ada berita yang tersedia.
             </Text>
           ) : (
             news.map((item, index) => (
