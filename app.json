@@ -19,7 +19,8 @@
         "monochromeImage": "./assets/images/android-icon-monochrome.png"
       },
       "predictiveBackGestureEnabled": false,
-      "package": "com.tonyzyy.MyCamel"
+      "package": "com.capung.MyCamel",
+      "googleServicesFile": "./google-services.json"
     },
     "web": {
       "output": "static",
@@ -51,7 +52,7 @@
         }
       },
       "eas": {
-        "projectId": "2cee3c64-75ac-4411-b487-8e329de99341"
+        "projectId": "bb3a8688-880d-41a7-8753-f5776a66e293"
       }
     }
   }

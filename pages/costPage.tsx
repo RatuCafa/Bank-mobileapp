@@ -64,12 +64,10 @@ export function PengeluaranScreen() {
         multiple: false,
       });
 
-      // Periksa apakah pengguna membatalkan pemilihan
       if (result.canceled) {
         return;
       }
 
-      // Ambil file yang dipilih
       const file = result.assets[0];
 
       setBuktiTransaksi(file);
