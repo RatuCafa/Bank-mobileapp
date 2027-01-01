@@ -44,7 +44,6 @@ export async function notifyTransferSuccess(params: {
   });
 }
 
-// 2. Notif terjadwal bulanan (contoh: tanggal 10, jam 12, menit 0, "Bayar Air")
 export async function scheduleMonthlyBillReminder(params: {
   label: string;
   day: number;
@@ -59,7 +58,7 @@ export async function scheduleMonthlyBillReminder(params: {
       title: `Pengingat ${cleanLabel}`,
       body: `Waktunya ${cleanLabel.toLowerCase()} setiap tanggal ${params.day} pukul ${String(params.hour).padStart(2, "0")}:${String(params.minute).padStart(2, "0")}.`,
       sound: "default",
-      data: { screen: "/menu/pengeluaran" },
+      data: { screen: "/menu/halaman_baru" },
     },
     trigger: {
       type: Notifications.SchedulableTriggerInputTypes.MONTHLY,
@@ -67,7 +66,7 @@ export async function scheduleMonthlyBillReminder(params: {
       hour: params.hour,
       minute: params.minute,
       channelId: "default",
-    }, //
+    }, 
   });
 }
 
@@ -75,7 +74,6 @@ export async function cancelScheduledBillReminder(notificationId: string) {
   await Notifications.cancelScheduledNotificationAsync(notificationId); //
 }
 
-// 3. Registrasi & ambil ExponentPushToken
 export async function registerForPushTokenAsync(): Promise<string | null> {
   if (!Device.isDevice) return null;
   await setupNotificationChannel();

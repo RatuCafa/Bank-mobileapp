@@ -1,0 +1,29 @@
+{
+  "project_info": {
+    "project_number": "1064236885759",
+    "project_id": "mobile-dac3b",
+    "storage_bucket": "mobile-dac3b.firebasestorage.app"
+  },
+  "client": [
+    {
+      "client_info": {
+        "mobilesdk_app_id": "1:1064236885759:android:29b94a402cf4e71b2dceca",
+        "android_client_info": {
+          "package_name": "com.capung.MyCamel"
+        }
+      },
+      "oauth_client": [],
+      "api_key": [
+        {
+          "current_key": "AIzaSyB3Q3Y_gCbVHJdIFQg_G0Od4nvIjKoAAZ0"
+        }
+      ],
+      "services": {
+        "appinvite_service": {
+          "other_platform_oauth_client": []
+        }
+      }
+    }
+  ],
+  "configuration_version": "1"
+}

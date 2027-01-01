@@ -50,7 +50,6 @@ function AppNavigator() {
     }
   };
 
-  // Daftar ExponentPushToken saat user sudah login
   useEffect(() => {
     if (loading || !userId) return;
 
@@ -69,7 +68,6 @@ function AppNavigator() {
     };
   }, [loading, userId]);
 
-  // Listener foreground, tap background, dan cold-start deep linking
   useEffect(() => {
     Notifications.getLastNotificationResponseAsync()
       .then(async (res) => {
@@ -101,7 +99,6 @@ function AppNavigator() {
     };
   }, [loading, session, router]);
 
-  // Eksekusi deep link tertunda setelah Stack siap
   useEffect(() => {
     if (loading) return;
     const screen = pendingScreen.current;
@@ -111,7 +108,6 @@ function AppNavigator() {
     }
   }, [loading, session, router]);
 
-  // Jalankan halaman utama setelah autentikasi atau logout.
   useEffect(() => {
     if (loading) return;
     if (session && (pathname === "/" || pathname.startsWith("/auth"))) {
