@@ -1,9 +1,6 @@
-import { FontAwesome, Ionicons } from "@expo/vector-icons";
-import * as Network from "expo-network";
-import { useCallback, useEffect, useState } from "react";
+import React, { useCallback, useEffect, useState } from "react";
 import {
   ActivityIndicator,
-  Alert,
   Image,
   ScrollView,
   Text,
@@ -11,14 +8,17 @@ import {
   StatusBar,
   Alert,
   TouchableOpacity,
-  View,
 } from "react-native";
-import { renderMenu } from "../component";
+import { FontAwesome, Ionicons } from "@expo/vector-icons";
 import { menuCard } from "../constants";
-import { useAuth } from "../context/AuthContext";
+import { renderMenu } from "../component";
+import { dasboardStyles } from "../styles";
 import { handleLogout } from "../functions";
+import { useAuth } from "../context/AuthContext";
+import { getFinancialNews } from "../component";
+import { Article } from "../types";
+import * as Network from "expo-network";
 import { BankAccount, getMyBankAccount } from "../lib/bankService";
-import { dasboardStyles } from "../styles"
 
 export function DashboardScreen() {
   const [news, setNews] = useState<Article[]>([]);
