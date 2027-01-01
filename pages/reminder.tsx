@@ -1,19 +1,19 @@
-import React, { useEffect, useState } from "react";
+import * as Notifications from "expo-notifications";
+import { router } from "expo-router";
+import { useState } from "react";
 import {
-  View,
-  Text,
-  TextInput,
-  TouchableOpacity,
   Alert,
   KeyboardAvoidingView,
   Platform,
   ScrollView,
+  Text,
+  TextInput,
+  TouchableOpacity,
+  View,
 } from "react-native";
-import { router } from "expo-router";
-import * as Notifications from "expo-notifications";
 import {
-  scheduleMonthlyBillReminder,
   cancelScheduledBillReminder,
+  scheduleMonthlyBillReminder,
   setupNotificationChannel,
 } from "../lib/notificationService";
 
@@ -22,45 +22,9 @@ export function ReminderScreen() {
   const [day, setDay] = useState("10");
   const [hour, setHour] = useState("12");
   const [minute, setMinute] = useState("0");
-  const [reminders, setReminders] = useState<
-    Notifications.NotificationRequest[]
-  >([]);
-
-  const loadReminders = async () => {
-    try {
-      const scheduled = await Notifications.getAllScheduledNotificationsAsync();
-      setReminders(scheduled);
-    } catch (error) {
-      console.warn("Gagal memuat daftar pengingat:", error);
-    }
-  };
-
-  useEffect(() => {
-    loadReminders();
-    function redirect(notification: Notifications.Notification) {
-      const url = "/menu/helloworld";
-      if (typeof url === "string") {
-        router.push(url);
-        Notifications.clearLastNotificationResponse();
-      }
-    }
-
-    const response = Notifications.getLastNotificationResponse();
-    if (response?.notification) {
-      redirect(response.notification);
-    }
-
-    const subscription = Notifications.addNotificationResponseReceivedListener(
-      (response) => {
-        redirect(response.notification);
-      },
-    );
-
-    return () => {
-      subscription.remove();
-    };
-    
-  }, []);
+  const [lastNotificationId, setLastNotificationId] = useState<string | null>(
+    null,
+  );
 
   const handleSetReminder = async () => {
     const d = Number(day);
@@ -85,20 +49,20 @@ export function ReminderScreen() {
     }
 
     try {
-      await scheduleMonthlyBillReminder({
+      const id = await scheduleMonthlyBillReminder({
         label: label.trim(),
         day: d,
         hour: h,
         minute: m,
       });
 
+      setLastNotificationId(id);
       Alert.alert(
         "Pengingat Disimpan",
         `"${label.trim()}" dijadwalkan setiap tanggal ${d} pukul ${String(
           h,
         ).padStart(2, "0")}:${String(m).padStart(2, "0")}.`,
       );
-      await loadReminders();
     } catch (error: any) {
       Alert.alert("Gagal", error?.message || "Gagal menjadwalkan pengingat.");
     }
@@ -107,14 +71,14 @@ export function ReminderScreen() {
   const handleTestFiveSeconds = async () => {
     try {
       await setupNotificationChannel();
-      await Notifications.scheduleNotificationAsync({
+      const id = await Notifications.scheduleNotificationAsync({
         content: {
           title: `Pengingat ${label.trim() || "Tagihan"}`,
           body: `Waktunya ${
             label.trim().toLowerCase() || "membayar tagihan"
           } sekarang!`,
           sound: "default",
-          data: { screen: "./menu" },
+          data: { screen: "/menu/halaman_baru" },
         },
         trigger: {
           type: Notifications.SchedulableTriggerInputTypes.TIME_INTERVAL,
@@ -122,35 +86,21 @@ export function ReminderScreen() {
           channelId: "default",
         },
       });
+      setLastNotificationId(id);
       Alert.alert("Tes Demo Aktif", "Notifikasi akan muncul dalam 5 detik.");
-
-      await loadReminders();
     } catch (error: any) {
       Alert.alert("Gagal", error?.message || "Gagal menjalankan tes 5 detik.");
     }
   };
 
-  const handleCancelOne = async (id: string, title?: string | null) => {
-    try {
-      await cancelScheduledBillReminder(id);
-      Alert.alert("Dibatalkan", `${title || "Pengingat"} berhasil dibatalkan.`);
-      await loadReminders();
-    } catch (error: any) {
-      Alert.alert("Gagal", error?.message || "Gagal membatalkan pengingat.");
+  const handleCancelLast = async () => {
+    if (!lastNotificationId) {
+      Alert.alert("Info", "Belum ada pengingat yang bisa dibatalkan.");
+      return;
     }
-  };
-
-  const formatTriggerInfo = (trigger: any) => {
-    if (!trigger) return "Jadwal tidak diketahui";
-    if (trigger.type === "monthly" || trigger.day !== undefined) {
-      const hh = String(trigger.hour ?? 0).padStart(2, "0");
-      const mm = String(trigger.minute ?? 0).padStart(2, "0");
-      return `Tiap tanggal ${trigger.day} • ${hh}:${mm}`;
-    }
-    if (trigger.type === "timeInterval" || trigger.seconds !== undefined) {
-      return `Tes cepat (${trigger.seconds} detik)`;
-    }
-    return "Pengingat terjadwal";
+    await cancelScheduledBillReminder(lastNotificationId);
+    setLastNotificationId(null);
+    Alert.alert("Dibatalkan", "Pengingat terakhir berhasil dibatalkan.");
   };
 
   return (
@@ -159,11 +109,7 @@ export function ReminderScreen() {
       behavior={Platform.OS === "ios" ? "padding" : "height"}
     >
       <ScrollView
-        contentContainerStyle={{
-          padding: 20,
-          paddingTop: 50,
-          paddingBottom: 40,
-        }}
+        contentContainerStyle={{ padding: 20, paddingTop: 50, flexGrow: 1 }}
         keyboardShouldPersistTaps="handled"
       >
         <TouchableOpacity
@@ -185,7 +131,7 @@ export function ReminderScreen() {
         >
           Pengingat Tagihan Bulanan
         </Text>
-        <Text style={{ color: "#777", marginBottom: 20 }}>
+        <Text style={{ color: "#777", marginBottom: 24 }}>
           Atur jadwal otomatis tiap bulan (misal tanggal 10 jam 12:00 untuk
           bayar air).
         </Text>
@@ -204,11 +150,11 @@ export function ReminderScreen() {
             borderColor: "#DDD",
             borderRadius: 10,
             padding: 12,
-            marginBottom: 14,
+            marginBottom: 16,
           }}
         />
 
-        <View style={{ flexDirection: "row", gap: 10, marginBottom: 20 }}>
+        <View style={{ flexDirection: "row", gap: 10, marginBottom: 24 }}>
           <View style={{ flex: 1 }}>
             <Text
               style={{ fontWeight: "600", color: "#3E2723", marginBottom: 6 }}
@@ -280,13 +226,13 @@ export function ReminderScreen() {
           onPress={handleSetReminder}
           style={{
             backgroundColor: "#9A7B62",
-            padding: 15,
+            padding: 16,
             borderRadius: 12,
             alignItems: "center",
-            marginBottom: 10,
+            marginBottom: 12,
           }}
         >
-          <Text style={{ color: "#FFF", fontWeight: "bold", fontSize: 15 }}>
+          <Text style={{ color: "#FFF", fontWeight: "bold", fontSize: 16 }}>
             Simpan Pengingat Bulanan
           </Text>
         </TouchableOpacity>
@@ -295,10 +241,10 @@ export function ReminderScreen() {
           onPress={handleTestFiveSeconds}
           style={{
             backgroundColor: "#3E2723",
-            padding: 13,
+            padding: 14,
             borderRadius: 12,
             alignItems: "center",
-            marginBottom: 24,
+            marginBottom: 12,
           }}
         >
           <Text style={{ color: "#FFF", fontWeight: "600" }}>
@@ -306,89 +252,23 @@ export function ReminderScreen() {
           </Text>
         </TouchableOpacity>
 
-        {/* Daftar Pengingat Aktif */}
-        <Text
-          style={{
-            fontSize: 17,
-            fontWeight: "bold",
-            color: "#3E2723",
-            marginBottom: 10,
-          }}
-        >
-          Daftar Pengingat Aktif ({reminders.length})
-        </Text>
-
-        {reminders.length === 0 ? (
-          <View
+        {lastNotificationId && (
+          <TouchableOpacity
+            onPress={handleCancelLast}
             style={{
-              backgroundColor: "#FFF",
-              padding: 16,
-              borderRadius: 12,
+              backgroundColor: "#FFEBEE",
               borderWidth: 1,
-              borderColor: "#EEE",
+              borderColor: "#D32F2F",
+              padding: 14,
+              borderRadius: 12,
+              alignItems: "center",
+              marginTop: 6,
             }}
           >
-            <Text style={{ color: "#888", textAlign: "center" }}>
-              Belum ada pengingat yang dijadwalkan.
+            <Text style={{ color: "#D32F2F", fontWeight: "bold" }}>
+              Batalkan Pengingat Terakhir
             </Text>
-          </View>
-        ) : (
-          reminders.map((item) => (
-            <View
-              key={item.identifier}
-              style={{
-                backgroundColor: "#FFF",
-                padding: 14,
-                borderRadius: 12,
-                marginBottom: 10,
-                borderWidth: 1,
-                borderColor: "#E6E0DC",
-                flexDirection: "row",
-                alignItems: "center",
-                justifyContent: "space-between",
-                gap: 10,
-              }}
-            >
-              <View style={{ flex: 1 }}>
-                <Text
-                  style={{
-                    fontWeight: "bold",
-                    color: "#3E2723",
-                    fontSize: 15,
-                  }}
-                >
-                  {item.content.title}
-                </Text>
-                <Text style={{ color: "#666", fontSize: 12, marginTop: 2 }}>
-                  {formatTriggerInfo(item.trigger)}
-                </Text>
-              </View>
-
-              <TouchableOpacity
-                onPress={() =>
-                  handleCancelOne(item.identifier, item.content.title)
-                }
-                style={{
-                  backgroundColor: "#FFEBEE",
-                  borderWidth: 1,
-                  borderColor: "#D32F2F",
-                  paddingHorizontal: 12,
-                  paddingVertical: 8,
-                  borderRadius: 8,
-                }}
-              >
-                <Text
-                  style={{
-                    color: "#D32F2F",
-                    fontWeight: "bold",
-                    fontSize: 12,
-                  }}
-                >
-                  Batalkan
-                </Text>
-              </TouchableOpacity>
-            </View>
-          ))
+          </TouchableOpacity>
         )}
       </ScrollView>
     </KeyboardAvoidingView>
