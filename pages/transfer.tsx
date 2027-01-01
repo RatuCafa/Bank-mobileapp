@@ -1,155 +1,183 @@
-import React, { useState } from "react";
+import React, { useCallback, useEffect, useState } from 'react';
 import {
-  View,
+  ActivityIndicator,
+  Alert,
+  SafeAreaView,
+  ScrollView,
+  StyleSheet,
   Text,
   TextInput,
   TouchableOpacity,
-  Alert,
-  KeyboardAvoidingView,
-  Platform,
-  ScrollView,
-} from "react-native";
-import { router } from "expo-router";
-import { notifyTransferSuccess } from "../lib/notificationService";
+  View,
+} from 'react-native';
+import { router } from 'expo-router';
+import {
+  BankAccount,
+  getMyBankAccount,
+  transferFunds,
+} from '../lib/bankService';
+
+function formatRupiah(value: number): string {
+  return new Intl.NumberFormat('id-ID', {
+    style: 'currency',
+    currency: 'IDR',
+    maximumFractionDigits: 0,
+  }).format(value);
+}
 
 export function TransferScreen() {
-  const [tujuan, setTujuan] = useState("");
-  const [nominal, setNominal] = useState("");
-  const [catatan, setCatatan] = useState("");
-  const [isProcessing, setIsProcessing] = useState(false);
+  const [account, setAccount] = useState<BankAccount | null>(null);
+  const [recipientAccount, setRecipientAccount] = useState('');
+  const [amount, setAmount] = useState('');
+  const [note, setNote] = useState('');
+  const [loading, setLoading] = useState(true);
+  const [submitting, setSubmitting] = useState(false);
 
-  const handleTransfer = async () => {
-    const cleanTujuan = tujuan.trim();
-    const cleanNominal = nominal.trim();
-
-    if (!cleanTujuan) {
-      Alert.alert("Peringatan", "Rekening / nama tujuan wajib diisi.");
-      return;
-    }
-
-    if (!cleanNominal || isNaN(Number(cleanNominal)) || Number(cleanNominal) <= 0) {
-      Alert.alert("Peringatan", "Masukkan nominal transfer yang valid.");
-      return;
-    }
-
-    setIsProcessing(true);
+  const loadAccount = useCallback(async () => {
+    setLoading(true);
     try {
-      // Simulasi proses transfer lalu kirim notifikasi lokal instan ala BRI
-      const formattedNominal = Number(cleanNominal).toLocaleString("id-ID");
-
-      await notifyTransferSuccess({
-        nominal: formattedNominal,
-        tujuan: cleanTujuan,
-      });
-
-      Alert.alert(
-        "Transfer Berhasil",
-        `Rp${formattedNominal} telah dikirim ke ${cleanTujuan}.`,
-        [{ text: "OK", onPress: () => router.back() }]
-      );
-
-      setTujuan("");
-      setNominal("");
-      setCatatan("");
-    } catch (error: any) {
-      Alert.alert("Gagal", error?.message || "Gagal memproses notifikasi transfer.");
+      const acc = await getMyBankAccount();
+      setAccount(acc);
+    } catch (err: any) {
+      Alert.alert('Gagal memuat rekening', err?.message || 'Terjadi kesalahan.');
     } finally {
-      setIsProcessing(false);
+      setLoading(false);
     }
-  };
+  }, []);
+
+  useEffect(() => {
+    loadAccount();
+  }, [loadAccount]);
+
+  async function handleTransfer() {
+    const parsedAmount = Number(amount.replace(/[^0-9.]/g, ''));
+    setSubmitting(true);
+    try {
+      await transferFunds({
+        recipientAccountNumber: recipientAccount,
+        amount: parsedAmount,
+        note,
+      });
+      setRecipientAccount('');
+      setAmount('');
+      setNote('');
+      await loadAccount();
+
+      Alert.alert('Berhasil', 'Transfer sudah terkirim.', [
+        { text: 'Tetap di sini', style: 'cancel' },
+        { text: 'Lihat Riwayat', onPress: () => router.push('./menu/transactions') },
+      ]);
+    } catch (err: any) {
+      Alert.alert('Transfer gagal', err?.message || 'Coba periksa saldo dan nomor rekening.');
+    } finally {
+      setSubmitting(false);
+    }
+  }
+
+  if (loading) {
+    return (
+      <SafeAreaView style={styles.center}>
+        <ActivityIndicator size="large" color="#7C4D3A" />
+      </SafeAreaView>
+    );
+  }
 
   return (
-    <KeyboardAvoidingView
-      style={{ flex: 1, backgroundColor: "#F5F6FA" }}
-      behavior={Platform.OS === "ios" ? "padding" : "height"}
-    >
-      <ScrollView
-        contentContainerStyle={{ padding: 20, paddingTop: 50, flexGrow: 1 }}
-        keyboardShouldPersistTaps="handled"
-      >
-        <TouchableOpacity onPress={() => router.back()} style={{ marginBottom: 16 }}>
-          <Text style={{ color: "#9A7B62", fontWeight: "600", fontSize: 16 }}>
-            ← Kembali
-          </Text>
-        </TouchableOpacity>
+    <SafeAreaView style={styles.container}>
+      <ScrollView contentContainerStyle={styles.content}>
 
-        <Text style={{ fontSize: 22, fontWeight: "bold", color: "#3E2723", marginBottom: 6 }}>
-          Transfer Dana
-        </Text>
-        <Text style={{ color: "#777", marginBottom: 24 }}>
-          Notifikasi transaksi akan langsung muncul setelah transfer berhasil.
-        </Text>
-
-        <Text style={{ fontWeight: "600", color: "#3E2723", marginBottom: 6 }}>
-          Nama / No. Rekening Tujuan
-        </Text>
-        <TextInput
-          value={tujuan}
-          onChangeText={setTujuan}
-          placeholder="Contoh: Budi Santoso - 1234567890"
-          placeholderTextColor="#999"
-          style={{
-            backgroundColor: "#FFF",
-            borderWidth: 1,
-            borderColor: "#DDD",
-            borderRadius: 10,
-            padding: 12,
-            marginBottom: 16,
-          }}
-        />
-
-        <Text style={{ fontWeight: "600", color: "#3E2723", marginBottom: 6 }}>
-          Nominal (Rp)
-        </Text>
-        <TextInput
-          value={nominal}
-          onChangeText={(text) => setNominal(text.replace(/[^0-9]/g, ""))}
-          placeholder="Contoh: 150000"
-          placeholderTextColor="#999"
-          keyboardType="numeric"
-          style={{
-            backgroundColor: "#FFF",
-            borderWidth: 1,
-            borderColor: "#DDD",
-            borderRadius: 10,
-            padding: 12,
-            marginBottom: 16,
-          }}
-        />
-
-        <Text style={{ fontWeight: "600", color: "#3E2723", marginBottom: 6 }}>
-          Catatan (Opsional)
-        </Text>
-        <TextInput
-          value={catatan}
-          onChangeText={setCatatan}
-          placeholder="Contoh: Bayar makan siang"
-          placeholderTextColor="#999"
-          style={{
-            backgroundColor: "#FFF",
-            borderWidth: 1,
-            borderColor: "#DDD",
-            borderRadius: 10,
-            padding: 12,
-            marginBottom: 24,
-          }}
-        />
+        <View style={styles.formCard}>
+          <Text style={styles.sectionTitle}>Transfer Antar Rekening</Text>
+          <TextInput
+            style={styles.input}
+            placeholder="No. rekening tujuan (contoh: 8810...)"
+            keyboardType="number-pad"
+            value={recipientAccount}
+            onChangeText={setRecipientAccount}
+          />
+          <TextInput
+            style={styles.input}
+            placeholder="Nominal (contoh: 50000)"
+            keyboardType="number-pad"
+            value={amount}
+            onChangeText={setAmount}
+          />
+          <TextInput
+            style={styles.input}
+            placeholder="Catatan (opsional)"
+            value={note}
+            onChangeText={setNote}
+          />
+          <TouchableOpacity
+            style={[styles.button, submitting && styles.buttonDisabled]}
+            onPress={handleTransfer}
+            disabled={submitting}
+          >
+            <Text style={styles.buttonText}>
+              {submitting ? 'Memproses...' : 'Kirim Transfer'}
+            </Text>
+          </TouchableOpacity>
+        </View>
 
         <TouchableOpacity
-          onPress={handleTransfer}
-          disabled={isProcessing}
-          style={{
-            backgroundColor: "#9A7B62",
-            padding: 16,
-            borderRadius: 12,
-            alignItems: "center",
-          }}
+          style={styles.secondaryButton}
+          onPress={() => router.push('./menu/transactions')}
         >
-          <Text style={{ color: "#FFF", fontWeight: "bold", fontSize: 16 }}>
-            {isProcessing ? "Memproses..." : "Kirim Sekarang"}
-          </Text>
+          <Text style={styles.secondaryButtonText}>Lihat Riwayat Transaksi</Text>
         </TouchableOpacity>
       </ScrollView>
-    </KeyboardAvoidingView>
+    </SafeAreaView>
   );
 }
+
+const styles = StyleSheet.create({
+  container: { flex: 1, backgroundColor: '#F7F3EF' },
+  center: { flex: 1, justifyContent: 'center', alignItems: 'center', backgroundColor: '#F7F3EF' },
+  content: { padding: 16, paddingBottom: 32 },
+  balanceCard: {
+    backgroundColor: '#5C3A2C',
+    borderRadius: 16,
+    padding: 18,
+    marginBottom: 14,
+  },
+  brand: { color: '#F3D9C6', fontSize: 13, fontWeight: '700', marginBottom: 8 },
+  label: { color: '#E2C9B8', fontSize: 12 },
+  accountNumber: { color: '#FFFFFF', fontSize: 20, fontWeight: '700', marginBottom: 10 },
+  balance: { color: '#FFFFFF', fontSize: 26, fontWeight: '800' },
+  formCard: {
+    backgroundColor: '#FFFFFF',
+    borderRadius: 16,
+    padding: 16,
+    marginBottom: 12,
+    borderWidth: 1,
+    borderColor: '#E9DFD6',
+  },
+  sectionTitle: { fontSize: 16, fontWeight: '700', color: '#2D1E17', marginBottom: 10 },
+  input: {
+    borderWidth: 1,
+    borderColor: '#D8C9BC',
+    borderRadius: 10,
+    paddingHorizontal: 12,
+    paddingVertical: 10,
+    fontSize: 14,
+    backgroundColor: '#FCF9F6',
+    marginBottom: 10,
+  },
+  button: {
+    backgroundColor: '#7C4D3A',
+    borderRadius: 12,
+    paddingVertical: 13,
+    alignItems: 'center',
+  },
+  buttonDisabled: { opacity: 0.6 },
+  buttonText: { color: '#FFFFFF', fontSize: 15, fontWeight: '700' },
+  secondaryButton: {
+    backgroundColor: '#FFFFFF',
+    borderRadius: 12,
+    paddingVertical: 13,
+    alignItems: 'center',
+    borderWidth: 1,
+    borderColor: '#7C4D3A',
+  },
+  secondaryButtonText: { color: '#7C4D3A', fontSize: 14, fontWeight: '700' },
+});

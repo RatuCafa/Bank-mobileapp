@@ -1,24 +1,36 @@
-import React from "react";
-import { useEffect, useState } from "react";
+import React, { useCallback, useEffect, useState } from "react";
 import {
   ActivityIndicator,
   Image,
   ScrollView,
   Text,
   View,
-  StatusBar,
   Alert,
   TouchableOpacity,
 } from "react-native";
 import { FontAwesome, Ionicons } from "@expo/vector-icons";
 import { menuCard } from "../constants";
-import { renderMenu } from "../component"; 
+import { renderMenu } from "../component";
 import { dasboardStyles } from "../styles";
-import { handleLogout } from "../functions"; 
+import { handleLogout } from "../functions";
 import { useAuth } from "../context/AuthContext";
 import { getFinancialNews } from "../component";
 import { Article } from "../types";
 import * as Network from "expo-network";
+import { BankAccount, getMyBankAccount } from "../lib/bankService";
+
+function formatRupiah(value: number): string {
+  return new Intl.NumberFormat("id-ID", {
+    style: "currency",
+    currency: "IDR",
+    maximumFractionDigits: 0,
+  }).format(value);
+}
+
+function formatCardAccountNumber(accountNumber?: string): string {
+  if (!accountNumber) return "•••• •••• •••• ••••";
+  return accountNumber.replace(/(.{4})/g, "$1 ").trim();
+}
 
 export function DashboardScreen() {
   const [news, setNews] = useState<Article[]>([]);
@@ -30,17 +42,37 @@ export function DashboardScreen() {
     ReturnType<typeof Network.getNetworkStateAsync>
   > | null>(null);
 
+  const [bankAccount, setBankAccount] = useState<BankAccount | null>(null);
+  const [loadingAccount, setLoadingAccount] = useState(false);
+
+  const syncBankAccount = useCallback(async () => {
+    if (!session?.user) {
+      setBankAccount(null);
+      return;
+    }
+
+    setLoadingAccount(true);
+    try {
+      const acc = await getMyBankAccount();
+      setBankAccount(acc);
+    } catch (error) {
+      console.log("Gagal sinkron rekening:", error);
+    } finally {
+      setLoadingAccount(false);
+    }
+  }, [session?.user]);
+
+  useEffect(() => {
+    syncBankAccount();
+  }, [syncBankAccount]);
+
   useEffect(() => {
     let isMounted = true;
 
-    // Mengambil status koneksi pertama kali
     const checkNetwork = async () => {
       try {
         const state = await Network.getNetworkStateAsync();
-
-        if (isMounted) {
-          setNetworkState(state);
-        }
+        if (isMounted) setNetworkState(state);
       } catch (error) {
         console.log("Gagal mengambil status jaringan:", error);
       }
@@ -48,12 +80,10 @@ export function DashboardScreen() {
 
     checkNetwork();
 
-    // Memantau perubahan koneksi secara otomatis
     const subscription = Network.addNetworkStateListener((state) => {
       setNetworkState(state);
     });
 
-    // Membersihkan listener ketika komponen dilepas
     return () => {
       isMounted = false;
       subscription.remove();
@@ -62,17 +92,14 @@ export function DashboardScreen() {
 
   const onLogout = async () => {
     if (isLoggingOut) return;
-
     setIsLoggingOut(true);
 
     try {
       const result = await handleLogout();
-
       if (!result.success) {
         Alert.alert("Logout Gagal", result.error);
         return;
       }
-
       Alert.alert("Berhasil", "Kamu telah logout.");
     } finally {
       setIsLoggingOut(false);
@@ -81,7 +108,6 @@ export function DashboardScreen() {
 
   return (
     <ScrollView style={dasboardStyles.container}>
-      {/*<StatusBar barStyle="light-content" backgroundColor="#9A7B62" /> */}
       <ScrollView
         showsVerticalScrollIndicator={false}
         style={{ backgroundColor: "#F5F6FA" }}
@@ -115,11 +141,12 @@ export function DashboardScreen() {
             </Text>
           )}
         </TouchableOpacity>
+
         <View style={dasboardStyles.headerBackground}>
           <View style={dasboardStyles.headerTopInfo}>
             <View style={dasboardStyles.userInfo}>
               <Image
-                source={{ uri: "https://via.placeholder.com/150" }} // Ganti dengan URL avatar asli
+                source={{ uri: "https://via.placeholder.com/150" }}
                 style={dasboardStyles.avatar}
               />
               <Text style={dasboardStyles.greetingText}>Hi, Caca Comel</Text>
@@ -130,26 +157,32 @@ export function DashboardScreen() {
           </View>
         </View>
 
-        {/* Credit Card Section */}
+        {/* Credit Card Section (Tersinkron ke bank_accounts) */}
         <View style={dasboardStyles.cardContainer}>
           <View style={dasboardStyles.creditCard}>
-            {/* Dekorasi Bentuk Melengkung */}
             <View style={dasboardStyles.cardShape} />
 
             <View>
               <Text style={dasboardStyles.cardTitle}>{user?.email}</Text>
-              <Text style={dasboardStyles.cardType}>Amazon Platinium</Text>
+              <Text style={dasboardStyles.cardType}>my camel Account</Text>
               <View style={dasboardStyles.cardNumberContainer}>
-                <Text style={dasboardStyles.cardNumber}>4756</Text>
-                <Text style={dasboardStyles.cardNumber}>••••</Text>
-                <Text style={dasboardStyles.cardNumber}>••••</Text>
-                <Text style={dasboardStyles.cardNumber}>9018</Text>
+                <Text style={dasboardStyles.cardNumber}>
+                  {loadingAccount
+                    ? "Memuat..."
+                    : formatCardAccountNumber(bankAccount?.account_number)}
+                </Text>
               </View>
             </View>
 
             <View style={dasboardStyles.cardBottom}>
-              <Text style={dasboardStyles.cardBalance}>Rp3,469,000.52</Text>
-              <Text style={dasboardStyles.cardLogo}>VISA</Text>
+              <Text style={dasboardStyles.cardBalance}>
+                {loadingAccount
+                  ? "Memuat saldo..."
+                  : formatRupiah(bankAccount?.balance ?? 0)}
+              </Text>
+              <TouchableOpacity onPress={syncBankAccount}>
+                <Text style={dasboardStyles.cardLogo}>SYNC</Text>
+              </TouchableOpacity>
             </View>
           </View>
         </View>
@@ -222,7 +255,7 @@ export function DashboardScreen() {
                 {networkState === null
                   ? "Loading"
                   : networkState.isConnected &&
-                      networkState.isInternetReachable !== false
+                      networkState?.isInternetReachable !== false
                     ? "Online"
                     : "Offline"}
               </Text>
@@ -249,7 +282,6 @@ export function DashboardScreen() {
         </View>
 
         {/* API Fetching Section: Berita Keuangan */}
-        {/* 2. Perbarui bagian render daftar berita (hapus .slice(0, 5) dan atur layout gambar) */}
         <View
           style={{ paddingHorizontal: 20, paddingBottom: 30, marginTop: 10 }}
         >
@@ -279,7 +311,7 @@ export function DashboardScreen() {
               <View
                 key={index}
                 style={{
-                  flexDirection: "row", // Membuat gambar di kiri dan teks di kanan agar tidak pecah di layar lebar
+                  flexDirection: "row",
                   marginBottom: 15,
                   backgroundColor: "#FFF",
                   borderRadius: 12,
@@ -291,7 +323,6 @@ export function DashboardScreen() {
                   shadowRadius: 3,
                 }}
               >
-                {/* Ambil elemen pertama array: item.images[0] */}
                 {item.images && item.images.length > 0 && (
                   <Image
                     source={{ uri: item.images[0] }}
