@@ -44,6 +44,7 @@ export async function notifyTransferSuccess(params: {
   });
 }
 
+// 2. Notif terjadwal bulanan (contoh: tanggal 10, jam 12, menit 0, "Bayar Air")
 export async function scheduleMonthlyBillReminder(params: {
   label: string;
   day: number;
@@ -58,7 +59,7 @@ export async function scheduleMonthlyBillReminder(params: {
       title: `Pengingat ${cleanLabel}`,
       body: `Waktunya ${cleanLabel.toLowerCase()} setiap tanggal ${params.day} pukul ${String(params.hour).padStart(2, "0")}:${String(params.minute).padStart(2, "0")}.`,
       sound: "default",
-      data: { screen: "/menu/halaman_baru" },
+      data: { screen: "/menu/pengeluaran" },
     },
     trigger: {
       type: Notifications.SchedulableTriggerInputTypes.MONTHLY,
@@ -66,7 +67,7 @@ export async function scheduleMonthlyBillReminder(params: {
       hour: params.hour,
       minute: params.minute,
       channelId: "default",
-    }, 
+    }, //
   });
 }
 
@@ -74,15 +75,35 @@ export async function cancelScheduledBillReminder(notificationId: string) {
   await Notifications.cancelScheduledNotificationAsync(notificationId); //
 }
 
-export async function registerForPushTokenAsync(): Promise<string | null> {
-  if (!Device.isDevice) return null;
-  await setupNotificationChannel();
+// 3. Registrasi & ambil ExponentPushToken
+export async function registerForPushTokenAsync(): Promise<
+  string | null
+> {
+  let token: string | null = null;
 
-  const { status: existing } = await Notifications.getPermissionsAsync();
-  const finalStatus =
-    existing === "granted"
-      ? existing
-      : (await Notifications.requestPermissionsAsync()).status;
+  if (!Device.isDevice) {
+    alert(
+      "Must use physical device for Remote Push Notifications! Emulators lack hardware push antennas.",
+    );
+    return null;
+  }
+
+  if (Platform.OS === "android") {
+    await Notifications.setNotificationChannelAsync("default", {
+      name: "General Tactical Notifications",
+      importance: Notifications.AndroidImportance.MAX,
+      vibrationPattern: [0, 250, 250, 250],
+    });
+  }
+
+  // STEP 3: REQUEST PERMISSIONS
+  const { status: existingStatus } = await Notifications.getPermissionsAsync();
+  let finalStatus = existingStatus;
+
+  if (existingStatus !== "granted") {
+    const { status } = await Notifications.requestPermissionsAsync();
+    finalStatus = status;
+  }
 
   if (finalStatus !== "granted") {
     alert("Permission Denied: Push alerts disabled.");

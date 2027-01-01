@@ -21,8 +21,11 @@
       "predictiveBackGestureEnabled": false,
       "package": "com.capung.MyCamel",
       "googleServicesFile": "./google-services.json"
+<<<<<<< HEAD
       "predictiveBackGestureEnabled": false,
       "package": "com.tonyzyy.MyCamel"
+=======
+>>>>>>> main
     },
     "web": {
       "output": "static",
@@ -55,6 +58,7 @@
       },
       "eas": {
         "projectId": "bb3a8688-880d-41a7-8753-f5776a66e293"
+<<<<<<< HEAD
       }
     },
     "extra": {
@@ -65,6 +69,8 @@
       },
       "eas": {
         "projectId": "2cee3c64-75ac-4411-b487-8e329de99341"
+=======
+>>>>>>> main
       }
     }
   }
